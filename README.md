@@ -4,12 +4,12 @@ Run an AFM pipeline from a DeepSeek Harness conversation, follow its stages in t
 
 ## Install from GitHub
 
-Version **0.2.1** targets **DeepSeek Harness Desktop 0.2.2-rc.5**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.1`, and click **Install**.
+Version **0.2.2** targets **DeepSeek Harness Desktop 0.2.2-rc.5**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.2`, and click **Install**.
 
 For a terminal installation, open Desktop once to initialize its profile, then quit it completely (⌘Q on macOS) and run:
 
 ```sh
-dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.1'
+dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.2'
 ```
 
 Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt.
@@ -26,6 +26,12 @@ dsh plugin --profile desktop remove dsh-afm-plugin
 2. **Add the pipeline catalog.** Open **Library** and click **Add afm-pipelines catalog**. The plugin scans the repository and lists its packages individually. Use **Refresh** to pick up catalog changes. You can also add your own package folder by absolute path, add a Git URL, or try the bundled release-notes example. [Browse afm-pipelines](https://github.com/akopichin/afm-pipelines)
 3. **Choose the project and task.** Open **New run**, add your project directory, and select a flow or pipeline. For example, select **review** and the **current checkout** to review uncommitted work. For a DevSpec change, select **dev-spec**, give it a goal, and choose a **named worktree** to keep the work separate.
 4. **Follow the run.** Under **Runs**, click its name to open the live Dashboard in the native DSH Browser tab. Use the dashboard for logs, artifacts, approvals and retries. The AFM panel stays available alongside it.
+
+### Connect to an existing run
+
+In **AFM → Runs**, paste the running AFM process’s local HTTP address into **Local run URL** and click **Connect run**. Both `http://127.0.0.1:63439` and `localhost:63439` work. Use the port printed by your run. For a dashboard run, click its name to open the Dashboard.
+
+Active runs appear first and finished runs appear last. Click **×** on a finished run to hide it in this DSH profile. The choice persists after reopening the panel and preserves the run’s files and AFM history.
 
 ### What you can run from afm-pipelines
 

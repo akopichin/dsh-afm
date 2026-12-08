@@ -1,3 +1,4 @@
+import { orderRuns } from "./runs.js";
 import { deleteCancelledRunFiles } from "./cancel.js";
 import path from "node:path";
 import os from "node:os";
@@ -110,8 +111,16 @@ export async function apply(ctx) {
     remove: (a) => desktop.sources.remove(a.id),
     preview: (a) => desktop.runs.preview(a),
     start,
+    attach: ({ endpoint }) => {
+      const address = String(endpoint ?? "").trim();
+      return desktop.runs.attach(
+        /^(localhost|127\.0\.0\.1|\[::1\]):\d/i.test(address)
+          ? "http://" + address
+          : address,
+      );
+    },
     async list() {
-      const rows = await desktop.runs.list();
+      const rows = orderRuns(await desktop.runs.list());
       return Promise.all(
         rows.map(async (row) => {
           if (!row.apiLive || row.status !== "running") return row;

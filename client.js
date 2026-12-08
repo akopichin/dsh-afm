@@ -23,6 +23,8 @@ window.__ModuleLoader__.load({
       const [tab, tabTo] = useState("Runs"),
         [home, H] = useState({ sources: [], projects: [], skills: [] }),
         [rows, R] = useState([]),
+        [endpoint, setEndpoint] = useState(""),
+        [listRevision, refreshList] = useState(0),
         [project, P] = useState(""),
         [details, D] = useState(null);
       const [location, L] = useState(""),
@@ -101,7 +103,7 @@ window.__ModuleLoader__.load({
           alive = false;
           clearTimeout(t);
         };
-      }, [tab, home.runtime?.binary]);
+      }, [tab, home.runtime?.binary, listRevision]);
       useEffect(() => {
         if (!selected && tab !== "New run") return;
         let alive = true;
@@ -457,21 +459,78 @@ window.__ModuleLoader__.load({
           ),
         );
       } else {
+        const hiddenKey = (r) => "dsh-afm:hidden-run:" + r.key;
+        const visible = rows.filter(
+          (r) => !r.finished || !localStorage.getItem(hiddenKey(r)),
+        );
         content = h(
           React.Fragment,
           null,
-          !rows.length &&
+          h(
+            "form",
+            {
+              onSubmit: (event) => {
+                event.preventDefault();
+                act(async () => {
+                  await api("attach", { endpoint: endpoint.trim() });
+                  setEndpoint("");
+                  refreshList((revision) => revision + 1);
+                  N("Run connected.");
+                });
+              },
+            },
+            input(
+              "Local run URL",
+              endpoint,
+              setEndpoint,
+              "http://localhost:63439",
+            ),
+            h(
+              "button",
+              {
+                type: "submit",
+                disabled: busy || !endpoint.trim() || !home.runtime?.binary,
+              },
+              "Connect run",
+            ),
+          ),
+          !visible.length &&
             h(
               "p",
               null,
               home.runtime?.binary
-                ? "No active runs yet."
+                ? "No runs to show."
                 : "Open Runtime to install AFM.",
             ),
-          rows.map((r) =>
+          visible.map((r) =>
             h(
               "article",
               { key: r.key },
+              r.finished &&
+                (r.instanceId || r.runId) &&
+                h(
+                  "button",
+                  {
+                    type: "button",
+                    title: "Hide finished run",
+                    "aria-label":
+                      "Hide finished run " +
+                      (r.name || r.runId || r.instanceId),
+                    style: { float: "right" },
+                    disabled: busy,
+                    onClick: () =>
+                      act(() => {
+                        localStorage.setItem(hiddenKey(r), "1");
+                        if (selected?.key === r.key) S(null);
+                        R((current) =>
+                          current.filter(
+                            (item) => item.key !== r.key || !item.finished,
+                          ),
+                        );
+                      }),
+                  },
+                  "×",
+                ),
               r.can.open
                 ? btn(r.name || r.runId, async () =>
                     openDashboard(
