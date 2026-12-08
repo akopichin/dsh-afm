@@ -4,10 +4,12 @@ Run an AFM pipeline from a DeepSeek Harness conversation, follow its stages in t
 
 ## Install from GitHub
 
-The bundle targets **DeepSeek Harness Desktop 0.2.2-rc.5**. Open Desktop once to initialize its profile, then quit it completely (⌘Q on macOS). Run:
+Version **0.2.0** targets **DeepSeek Harness Desktop 0.2.2-rc.5**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.0`, and click **Install**.
+
+For a terminal installation, open Desktop once to initialize its profile, then quit it completely (⌘Q on macOS) and run:
 
 ```sh
-dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#main'
+dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.0'
 ```
 
 Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt.
