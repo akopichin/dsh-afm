@@ -84,7 +84,7 @@ async function download(url) {
   return response;
 }
 export async function install(progress) {
-  progress("Определяю последний стабильный релиз");
+  progress("Checking the latest stable release");
   const release = await (await download(releases)).json(),
     tag = release.tag_name;
   if (release.draft || release.prerelease || !/^v\d+\.\d+\.\d+$/.test(tag))
@@ -101,7 +101,7 @@ export async function install(progress) {
   await mkdir(data, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(path.join(data, ".install-"));
   try {
-    progress("Загружаю AFM " + tag + " и проверяю SHA-256");
+    progress("Downloading AFM " + tag + " and verifying its SHA-256 checksum");
     const sums = await (await download(asset("checksums.txt"))).text();
     const expected = sums
       .split(/\r?\n/)

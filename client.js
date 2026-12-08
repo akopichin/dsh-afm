@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
     const css =
       ".dsh-afm{height:100%;overflow:auto;box-sizing:border-box;padding:16px;font:14px/1.45 system-ui;color:inherit}.dsh-afm h2{margin:0 0 10px}.dsh-afm nav,.dsh-afm .row{display:flex;gap:5px;flex-wrap:wrap}.dsh-afm nav{border-bottom:1px solid #8885;margin-bottom:12px}.dsh-afm button,.dsh-afm input,.dsh-afm select,.dsh-afm textarea{font:inherit;color:inherit;background:transparent;border:1px solid #8886;padding:6px 9px;border-radius:7px}.dsh-afm button{cursor:pointer;margin:3px 3px 3px 0}.dsh-afm button:disabled{opacity:.5}.dsh-afm nav button{border:0}.dsh-afm nav [aria-current=true]{color:#4877ee;border-bottom:2px solid}.dsh-afm label{display:block;margin:8px 0}.dsh-afm label span,.dsh-afm small{display:block;font-size:12px;opacity:.8}.dsh-afm input,.dsh-afm textarea,.dsh-afm select{width:100%;box-sizing:border-box}.dsh-afm article{border:1px solid #8885;border-radius:9px;padding:10px;margin:8px 0;overflow-wrap:anywhere}.dsh-afm p{white-space:pre-wrap;overflow-wrap:anywhere}.dsh-afm .alert{color:#b75a31}.dsh-afm .model{display:flex;align-items:center}.dsh-afm iframe{width:100%;height:calc(100% - 48px);border:0}.dsh-afm a{color:#4877ee}.dsh-afm select option{color:CanvasText;background:Canvas}";
     function Panel({ sessionId, openDashboard }) {
-      const [tab, tabTo] = useState("Запуски"),
+      const [tab, tabTo] = useState("Runs"),
         [home, H] = useState({ sources: [], projects: [], skills: [] }),
         [rows, R] = useState([]),
         [project, P] = useState(""),
@@ -83,7 +83,7 @@ window.__ModuleLoader__.load({
         };
       }, [project, home.sources]);
       useEffect(() => {
-        if (tab !== "Запуски" || !home.runtime?.binary) return;
+        if (tab !== "Runs" || !home.runtime?.binary) return;
         let alive = true,
           t;
         async function list() {
@@ -103,7 +103,7 @@ window.__ModuleLoader__.load({
         };
       }, [tab, home.runtime?.binary]);
       useEffect(() => {
-        if (!selected && tab !== "Новый запуск") return;
+        if (!selected && tab !== "New run") return;
         let alive = true;
         api("models")
           .then((v) => {
@@ -209,7 +209,7 @@ window.__ModuleLoader__.load({
         await reload();
         if (r.error) throw Error(r.error);
         L("");
-        N("Доступных пакетов: " + r.entries.length);
+        N("Available packages: " + r.entries.length);
       }
       function councilEditor(members, change) {
         return h(
@@ -225,7 +225,7 @@ window.__ModuleLoader__.load({
               "div",
               { className: "model", key: i },
               h("input", {
-                "aria-label": "Модель " + (i + 1),
+                "aria-label": "Model " + (i + 1),
                 list: "afm-models",
                 placeholder: "provider/model",
                 value: model,
@@ -235,7 +235,7 @@ window.__ModuleLoader__.load({
               btn("×", () => change(members.filter((_, j) => j !== i))),
             ),
           ),
-          btn("+ Добавить модель", () => change([...members, ""])),
+          btn("+ Add model", () => change([...members, ""])),
         );
       }
       async function launch() {
@@ -266,7 +266,7 @@ window.__ModuleLoader__.load({
           if (
             e.code !== "external_host" ||
             !confirm(
-              "Для обновления списка проектов AFM просит перезапустить общий afm serve. Запущенные flow продолжат работу. Перезапустить?",
+              "Restart the shared AFM host to refresh the project list? Active runs will continue.",
             )
           )
             throw e;
@@ -274,50 +274,50 @@ window.__ModuleLoader__.load({
         }
         if (result.state === "failed" || result.message)
           N(result.message || result.state);
-        else N("Запуск " + (result.run_id || result.launch_id));
+        else N("Run " + (result.run_id || result.launch_id));
         ticket.current = {};
-        tabTo("Запуски");
+        tabTo("Runs");
         R(await api("list"));
       }
       let content;
-      if (tab === "Библиотека") {
+      if (tab === "Library") {
         content = h(
           React.Fragment,
           null,
-          h("h3", null, "Пайплайны"),
-          btn("afm-pipelines · DevSpec и другие", () => add("@catalog")),
-          btn("Добавить Release notes", () => add("@example")),
+          h("h3", null, "Pipelines"),
+          btn("Add afm-pipelines catalog", () => add("@catalog")),
+          btn("Add release notes example", () => add("@example")),
           input(
-            "Папка или Git URL",
+            "Folder path or Git URL",
             location,
             L,
-            "/path/to/pipelines или https://…",
+            "/path/to/pipelines or https://…",
           ),
-          btn("Добавить источник", () => add(location), !location.trim()),
+          btn("Add source", () => add(location), !location.trim()),
           home.sources.map((s) =>
             h(
               "article",
               { key: s.id },
-              h("strong", null, s.kind === "git" ? "Git" : "Папка"),
+              h("strong", null, s.kind === "git" ? "Git" : "Folder"),
               h("small", null, s.location),
               s.error && h("p", { className: "alert" }, s.error),
               s.entries.map((p) =>
                 h(
                   "div",
                   { key: p.id },
-                  btn(p.name + " · Запустить", () => {
+                  btn(p.name + " · Start run", () => {
                     Q("Pipeline:" + p.id);
-                    tabTo("Новый запуск");
+                    tabTo("New run");
                   }),
                 ),
               ),
-              btn("Обновить", async () => {
+              btn("Refresh", async () => {
                 const v = await api("refresh", { id: s.id });
                 await reload();
                 if (v.error) throw Error(v.error);
               }),
-              btn("Убрать", async () => {
-                if (confirm("Убрать источник из общей библиотеки AFM?")) {
+              btn("Remove", async () => {
+                if (confirm("Remove this source from the shared AFM library?")) {
                   await api("remove", { id: s.id });
                   await reload();
                 }
@@ -325,19 +325,19 @@ window.__ModuleLoader__.load({
             ),
           ),
         );
-      } else if (tab === "Новый запуск") {
+      } else if (tab === "New run") {
         content = h(
           React.Fragment,
           null,
           select(
-            "Проект",
+            "Project",
             project,
             P,
             home.projects.map((p) => [p.id, p.name]),
           ),
-          input("Добавить папку проекта", folder, F, "/absolute/path"),
+          input("Project folder", folder, F, "/absolute/path"),
           btn(
-            "Добавить проект",
+            "Add project",
             async () => {
               const p = await api("addProject", { path: folder });
               await reload();
@@ -346,69 +346,69 @@ window.__ModuleLoader__.load({
             },
             !folder.trim(),
           ),
-          select("Flow или пайплайн", entry, Q, choicesForRun),
+          select("Flow or pipeline", entry, Q, choicesForRun),
           select(
             "Docker image",
             matching ? "matching" : "project",
             (v) => match(v === "matching"),
             [
-              ["project", "Настройки проекта"],
-              ["matching", "Официальный image версии AFM"],
+              ["project", "Use project settings"],
+              ["matching", "Official image matching the AFM host"],
             ],
           ),
-          select("Сопровождение при старте", supervision, supervise, [
-            ["auto", "Выбирает Supervisor"],
-            ["ask", "Спрашивать меня"],
-            ["solo", "Самостоятельно"],
-            ["council", "Консенсус"],
+          select("Supervisor mode at launch", supervision, supervise, [
+            ["auto", "Automatic"],
+            ["ask", "Ask me"],
+            ["solo", "Autonomous"],
+            ["council", "Model council"],
           ]),
           ["auto", "council"].includes(supervision) &&
             councilEditor(launchModels, setLaunchModels),
-          select("Рабочая копия", mode, M, [
-            ["", "Как в AFM Desktop"],
-            ["current", "Текущий checkout"],
-            ["worktree", "Отдельный worktree"],
-            ["branch", "Новая ветка в текущем checkout"],
+          select("Git mode", mode, M, [
+            ["", "Use AFM Desktop settings"],
+            ["current", "Current checkout"],
+            ["worktree", "Separate worktree"],
+            ["branch", "New branch in current checkout"],
           ]),
           ["worktree", "branch"].includes(mode) &&
             input(
-              mode === "branch" ? "Имя новой ветки" : "Имя worktree",
+              mode === "branch" ? "New branch name" : "Worktree name",
               branch,
               B,
             ),
           h(
             "label",
             null,
-            h("span", null, "Цель запуска"),
+            h("span", null, "Run goal"),
             h("textarea", { value: task, onChange: (e) => T(e.target.value) }),
           ),
-          btn("Запустить", launch, !project || !entry),
+          btn("Start run", launch, !project || !entry),
         );
       } else if (tab === "Runtime") {
         content = h(
           React.Fragment,
           null,
           h("h3", null, "AFM Runtime"),
-          h("p", null, home.runtime?.version || "AFM не установлен"),
+          h("p", null, home.runtime?.version || "AFM is not installed"),
           h("small", null, home.runtime?.binary),
           btn(
-            "Установить последний AFM и Docker image",
+            "Install latest AFM and Docker image",
             async () => G(await api("setup")),
             job?.busy,
           ),
           h("p", { role: "status" }, job?.message || home.setup?.message),
-          btn("Перезапустить afm serve", async () => {
+          btn("Restart afm serve", async () => {
             if (
               confirm(
-                "Перезапустить общий AFM host с установленным CLI? Активные запуски продолжат работать.",
+                "Restart the shared AFM host with the installed CLI? Active runs will continue.",
               )
             ) {
               await api("restartHost");
-              N("AFM host перезапущен.");
+              N("AFM host restarted.");
             }
           }),
         );
-      } else if (tab === "Скиллы") {
+      } else if (tab === "Skills") {
         content = home.skills.map((s) =>
           h(
             "details",
@@ -427,8 +427,8 @@ window.__ModuleLoader__.load({
               "p",
               null,
               home.runtime?.binary
-                ? "Активных запусков пока нет."
-                : "Откройте Runtime для установки AFM.",
+                ? "No active runs yet."
+                : "Open Runtime to install AFM.",
             ),
           rows.map((r) =>
             h(
@@ -461,7 +461,7 @@ window.__ModuleLoader__.load({
                 null,
                 [
                   r.status || r.launchState || r.state,
-                  r.attention ? "Нужен ответ" : "",
+                  r.attention ? "Needs a reply" : "",
                   r.projectRoot,
                 ]
                   .filter(Boolean)
@@ -493,31 +493,31 @@ window.__ModuleLoader__.load({
               h(
                 "small",
                 null,
-                "Активные стадии: " + (status?.active_stages || []).join(", "),
+                "Active stages: " + (status?.active_stages || []).join(", "),
               ),
               select(
                 "Supervisor",
                 policy.mode,
                 (m) => Y({ ...policy, mode: m }),
                 [
-                  ["auto", "Выбирает Supervisor"],
-                  ["solo", "Самостоятельно"],
-                  ["ask", "Спрашивать меня"],
-                  ["council", "Консенсус"],
+                  ["auto", "Automatic"],
+                  ["solo", "Autonomous"],
+                  ["ask", "Ask me"],
+                  ["council", "Model council"],
                 ],
               ),
               ["auto", "council"].includes(policy.mode) &&
                 councilEditor(policy.models, (models) =>
                   Y({ ...policy, models }),
                 ),
-              btn("Применить", async () => {
+              btn("Apply", async () => {
                 await api("policy", {
                   id: selected.runId,
                   mode: policy.mode,
                   models: policy.models,
                   session: sessionId,
                 });
-                N("Настройки сохранены");
+                N("Settings saved");
               }),
               policy.note && h("p", null, policy.note),
               policy.error && h("p", { className: "alert" }, policy.error),
@@ -531,9 +531,9 @@ window.__ModuleLoader__.load({
                       React.Fragment,
                       null,
                       (q.options || []).map((o) => btn(o, () => answer(q, o))),
-                      q.allow_custom !== false && input("Ответ", reply, J),
+                      q.allow_custom !== false && input("Reply", reply, J),
                       q.allow_custom !== false &&
-                        btn("Ответить", () => answer(q, reply), !reply.trim()),
+                        btn("Send reply", () => answer(q, reply), !reply.trim()),
                     ),
                 ),
               ),
@@ -560,7 +560,7 @@ window.__ModuleLoader__.load({
           h(
             "nav",
             null,
-            ["Запуски", "Новый запуск", "Библиотека", "Скиллы", "Runtime"].map(
+            ["Runs", "New run", "Library", "Skills", "Runtime"].map(
               (t) =>
                 h(
                   "button",
@@ -577,7 +577,7 @@ window.__ModuleLoader__.load({
                 ),
             ),
           ),
-          busy && h("small", null, "Выполняется…"),
+          busy && h("small", null, "Working…"),
           error && h("p", { role: "alert", className: "alert" }, error),
           msg && h("p", { role: "status" }, msg),
           content,
@@ -598,7 +598,7 @@ window.__ModuleLoader__.load({
               {
                 order: 12,
                 title: () => "AFM",
-                description: () => "Запуски, библиотека и Supervisor",
+                description: () => "Runs, pipeline library and supervisor",
                 icon: () => h("b", null, "A"),
               },
             ],
@@ -625,7 +625,7 @@ window.__ModuleLoader__.load({
                 "button",
                 {
                   onClick: () => ctx.sidebarRight.openTab("afm"),
-                  title: "AFM · Запуски и библиотека",
+                  title: "AFM runs and library",
                 },
                 "AFM",
               ),

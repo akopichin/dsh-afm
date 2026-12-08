@@ -10,7 +10,7 @@ The bundle targets **DeepSeek Harness Desktop 0.2.2-rc.5**. Open Desktop once to
 dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#main'
 ```
 
-Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt. The panel currently uses Russian labels, shown below alongside their English meanings.
+Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt.
 
 If you already installed the local development copy, remove the linked package from the profile before running the GitHub command:
 
@@ -20,10 +20,10 @@ dsh plugin --profile desktop remove dsh-afm-plugin
 
 ## Run your first pipeline
 
-1. **Set up AFM.** Open **Runtime**. If you already have a compatible AFM CLI on your PATH, the plugin can use it. To install a private copy, start Docker and click **Установить последний AFM и Docker image**. The installer downloads the latest stable AFM CLI, verifies the release checksum and binary version, and pulls the matching Docker image. It supports macOS and Linux on arm64 and amd64. If a shared host is already running, **Перезапустить afm serve** switches it to the selected CLI.
-2. **Add the pipeline catalog.** Open **Библиотека** (Library) and click **afm-pipelines · DevSpec и другие**. The plugin scans the repository and lists its packages individually. Use **Обновить** (Refresh) to pick up catalog changes. You can also add your own package folder by absolute path, add a Git URL, or try the bundled release-notes example. [Browse afm-pipelines](https://github.com/akopichin/afm-pipelines)
-3. **Choose the project and task.** Open **Новый запуск** (New run), add your project directory, and select a flow or pipeline. For example, select **review** and the **current checkout** to review uncommitted work. For a DevSpec change, select **dev-spec**, give it a goal, and choose a **named worktree** to keep the work separate.
-4. **Follow the run.** Under **Запуски** (Runs), click its name to open the live Dashboard in the native DSH Browser tab. Use the dashboard for logs, artifacts, approvals and retries. The AFM panel stays available alongside it.
+1. **Set up AFM.** Open **Runtime**. If you already have a compatible AFM CLI on your PATH, the plugin can use it. To install a private copy, start Docker and click **Install latest AFM and Docker image**. The installer downloads the latest stable AFM CLI, verifies the release checksum and binary version, and pulls the matching Docker image. It supports macOS and Linux on arm64 and amd64. If a shared host is already running, **Restart afm serve** switches it to the selected CLI.
+2. **Add the pipeline catalog.** Open **Library** and click **Add afm-pipelines catalog**. The plugin scans the repository and lists its packages individually. Use **Refresh** to pick up catalog changes. You can also add your own package folder by absolute path, add a Git URL, or try the bundled release-notes example. [Browse afm-pipelines](https://github.com/akopichin/afm-pipelines)
+3. **Choose the project and task.** Open **New run**, add your project directory, and select a flow or pipeline. For example, select **review** and the **current checkout** to review uncommitted work. For a DevSpec change, select **dev-spec**, give it a goal, and choose a **named worktree** to keep the work separate.
+4. **Follow the run.** Under **Runs**, click its name to open the live Dashboard in the native DSH Browser tab. Use the dashboard for logs, artifacts, approvals and retries. The AFM panel stays available alongside it.
 
 ### What you can run from afm-pipelines
 

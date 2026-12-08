@@ -132,7 +132,7 @@ export async function createSupervisor(
       };
       let notice =
         q.question ||
-        "AFM ожидает решения: " + q.type + " · " + (q.stage_id || id);
+        "AFM needs a decision: " + q.type + " · " + (q.stage_id || id);
       if (isQuestion && record.mode !== "ask") {
         const selected = ctx.agentDefaultModel.currentSelection();
         const primary =
@@ -220,7 +220,7 @@ export async function createSupervisor(
                   id +
                   "]\n" +
                   notice +
-                  "\nПредставь вопрос пользователю. Дождись его ответа.",
+                  "\nPresent the question to the user and wait for their answer.",
               },
             ],
           },
