@@ -248,6 +248,11 @@ export async function createSupervisor(
     configure,
     reply,
     poll,
+    async stop(id) {
+      if (!records[id]) return;
+      records[id] = { ...records[id], finished: true };
+      await persist();
+    },
     close() {
       closed = true;
       clearInterval(timer);

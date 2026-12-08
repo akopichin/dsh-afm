@@ -4,12 +4,12 @@ Run an AFM pipeline from a DeepSeek Harness conversation, follow its stages in t
 
 ## Install from GitHub
 
-Version **0.2.0** targets **DeepSeek Harness Desktop 0.2.2-rc.5**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.0`, and click **Install**.
+Version **0.2.1** targets **DeepSeek Harness Desktop 0.2.2-rc.5**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.1`, and click **Install**.
 
 For a terminal installation, open Desktop once to initialize its profile, then quit it completely (⌘Q on macOS) and run:
 
 ```sh
-dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.0'
+dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.1'
 ```
 
 Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt.
@@ -39,6 +39,8 @@ dsh plugin --profile desktop remove dsh-afm-plugin
 | `figma-to-web` | Implement agreed Figma frames and compare the result in Chrome. |
 
 Each package declares its own tools and agent requirements. Configure the credentials used by its agents in AFM. The Supervisor uses the model providers configured in DSH. [Pipeline requirements and setup](https://github.com/akopichin/afm-pipelines#readme)
+
+Use **Cancel run** on an active managed run to stop it. Once AFM confirms the process has exited, choose **Keep files** or **Delete run files**. Deletion removes only the selected project’s `.afm/runs/<run-id>/` directory. The Git branch, worktree, and other runs are preserved.
 
 ## Worktrees and supervision
 

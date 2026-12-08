@@ -1,3 +1,4 @@
+import { deleteCancelledRunFiles } from "./cancel.js";
 import path from "node:path";
 import os from "node:os";
 import { readdirSync, readFileSync } from "node:fs";
@@ -136,6 +137,13 @@ export async function apply(ctx) {
         }),
       );
     },
+    async cancelRun(a) {
+      const result = await desktop.runs.cancel(a.id, a.instance);
+      await supervisor.stop(a.id);
+      return result;
+    },
+    deleteCancelledRunFiles: (a) =>
+      deleteCancelledRunFiles(desktop, a.id, a.instance),
     open: (a) => desktop.runs.open(a.id, a.instance),
     status: (a) => desktop.host.tool("afm_run_status", { run_id: a.id }),
     async policy(a) {

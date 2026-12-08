@@ -204,6 +204,42 @@ window.__ModuleLoader__.load({
       const entry = choicesForRun.some(([v]) => v === file)
         ? file
         : choicesForRun[0]?.[0] || "";
+      function cancelControls(run) {
+        const args = { id: run.runId, instance: run.instanceId };
+        if (run.can.cancel && !run.cancelRequested) {
+          return btn("Cancel run", async () => {
+            await api("cancelRun", args);
+            if (selected?.key === run.key) S(null);
+            N("Cancellation requested for " + run.runId + ".");
+            R(await api("list"));
+          });
+        }
+        if (!run.cancelRequested) return null;
+        if (run.apiLive || run.launchState !== "exited")
+          return h("small", null, "Waiting for AFM to confirm the stop…");
+        const key = "dsh-afm:cancel-files:" + run.key;
+        const decision = localStorage.getItem(key);
+        if (decision)
+          return h(
+            "small",
+            null,
+            decision === "deleted" ? "Run files deleted." : "Run files kept.",
+          );
+        return h(
+          "div",
+          null,
+          h("p", null, "Run stopped. Delete .afm/runs/" + run.runId + "/?"),
+          btn("Keep files", () => {
+            localStorage.setItem(key, "kept");
+            N("Run files kept.");
+          }),
+          btn("Delete run files", async () => {
+            await api("deleteCancelledRunFiles", args);
+            localStorage.setItem(key, "deleted");
+            N("Run files deleted.");
+          }),
+        );
+      }
       async function add(loc) {
         const r = await api("addSource", { location: loc });
         await reload();
@@ -317,7 +353,9 @@ window.__ModuleLoader__.load({
                 if (v.error) throw Error(v.error);
               }),
               btn("Remove", async () => {
-                if (confirm("Remove this source from the shared AFM library?")) {
+                if (
+                  confirm("Remove this source from the shared AFM library?")
+                ) {
                   await api("remove", { id: s.id });
                   await reload();
                 }
@@ -483,6 +521,7 @@ window.__ModuleLoader__.load({
                 },
                 !r.apiLive,
               ),
+              cancelControls(r),
             ),
           ),
           selected &&
@@ -533,7 +572,11 @@ window.__ModuleLoader__.load({
                       (q.options || []).map((o) => btn(o, () => answer(q, o))),
                       q.allow_custom !== false && input("Reply", reply, J),
                       q.allow_custom !== false &&
-                        btn("Send reply", () => answer(q, reply), !reply.trim()),
+                        btn(
+                          "Send reply",
+                          () => answer(q, reply),
+                          !reply.trim(),
+                        ),
                     ),
                 ),
               ),
@@ -560,21 +603,20 @@ window.__ModuleLoader__.load({
           h(
             "nav",
             null,
-            ["Runs", "New run", "Library", "Skills", "Runtime"].map(
-              (t) =>
-                h(
-                  "button",
-                  {
-                    key: t,
-                    "aria-current": tab === t,
-                    onClick: () => {
-                      tabTo(t);
-                      E("");
-                      N("");
-                    },
+            ["Runs", "New run", "Library", "Skills", "Runtime"].map((t) =>
+              h(
+                "button",
+                {
+                  key: t,
+                  "aria-current": tab === t,
+                  onClick: () => {
+                    tabTo(t);
+                    E("");
+                    N("");
                   },
-                  t,
-                ),
+                },
+                t,
+              ),
             ),
           ),
           busy && h("small", null, "Working…"),
