@@ -1,0 +1,41 @@
+{
+  "name": "dsh-afm-plugin",
+  "version": "0.1.0",
+  "description": "AFM pipeline library, supervisor and run dashboard for DeepSeek Harness Desktop",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "engines": {
+    "dsh": "0.2.2-rc.5"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-sidebar-right"
+      ]
+    }
+  },
+  "files": [
+    "*.js",
+    "cordis.patch.yml",
+    "skills",
+    "pipelines",
+    "vendor",
+    "README.md",
+    "install.sh",
+    "tests"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/akopichin/dsh-afm.git"
+  },
+  "homepage": "https://github.com/akopichin/dsh-afm#readme"
+}
