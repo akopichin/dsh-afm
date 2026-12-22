@@ -494,6 +494,7 @@ window.__ModuleLoader__.load({
               "Connect run",
             ),
           ),
+          h("small", null, "A new live app opens automatically in DSH Browser when ready. It is separate from the agent's Chrome window."),
           !visible.length &&
             h(
               "p",
@@ -572,6 +573,9 @@ window.__ModuleLoader__.load({
                   ),
                 !r.can.open,
               ),
+              r.liveApp && btn("Live app", () => openDashboard(r.liveApp)),
+              r.origin === "desktop" && r.state === "running" && !r.liveApp &&
+                h("small", null, "Live app: waiting for a reachable Docker app port."),
               btn(
                 "Supervisor",
                 () => {
@@ -689,6 +693,42 @@ window.__ModuleLoader__.load({
       inject: ["slots", "sidebarRightTabs", "sidebarRight"],
       apply(ctx) {
         const id = "dsh-afm-plugin/panel";
+        ctx.effect(() => {
+          let active = true;
+          let timer;
+          let initialized = false;
+          async function watchLiveApps() {
+            try {
+              const rows = await api("list");
+              if (!active) return;
+              const ready = rows.filter((row) => row.liveApp && row.state === "running");
+              const sessionId = ctx.sidebarRight.mounted.getSnapshot();
+              const seenKey = (row) => "dsh-afm:live-app:" + row.key + ":" + row.liveApp;
+              if (!initialized) {
+                // Existing runs do not steal focus when the plugin loads.
+                initialized = true;
+                for (const row of ready) localStorage.setItem(seenKey(row), "1");
+              } else {
+                const next = ready.find((row) =>
+                  row.session && row.session === sessionId && !localStorage.getItem(seenKey(row)),
+                );
+                if (next) {
+                  ctx.sidebarRight.openTab("browser", { params: { url: next.liveApp } });
+                  localStorage.setItem(seenKey(next), "1");
+                }
+              }
+            } catch {
+              // The host or browser tab may be unavailable; retry while mounted.
+            } finally {
+              if (active) timer = setTimeout(watchLiveApps, 5000);
+            }
+          }
+          watchLiveApps();
+          return () => {
+            active = false;
+            clearTimeout(timer);
+          };
+        });
         ctx.effect(() =>
           ctx.sidebarRightTabs.register({
             id,
@@ -711,6 +751,7 @@ window.__ModuleLoader__.load({
               name: "sidebar.right.pane.tab",
               key: id,
               inject: () => ({
+                sessionId: ctx.sidebarRight.mounted.getSnapshot(),
                 openDashboard: (url) =>
                   ctx.sidebarRight.openTab("browser", { params: { url } }),
               }),

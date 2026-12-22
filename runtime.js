@@ -39,6 +39,15 @@ export async function environment() {
     AFM_DESKTOP_MANAGED_RUNTIME: "1",
   };
 }
+export async function hostEnvironment() {
+  const env = await environment();
+  if (process.platform === "darwin" && !env.AFM_CHROME_EXECUTABLE) {
+    const wrapper = path.join(root, "headless-chrome.sh");
+    await access(wrapper, constants.X_OK);
+    env.AFM_CHROME_EXECUTABLE = wrapper;
+  }
+  return env;
+}
 export async function executable(name) {
   if (name === "afm") {
     let release;

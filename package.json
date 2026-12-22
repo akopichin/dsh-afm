@@ -25,6 +25,7 @@
   },
   "files": [
     "*.js",
+    "headless-chrome.sh",
     "cordis.patch.yml",
     "skills",
     "pipelines",

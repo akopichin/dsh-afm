@@ -1,4 +1,5 @@
 import { orderRuns } from "./runs.js";
+import { discoverLiveApps } from "./live-app.js";
 import { deleteCancelledRunFiles } from "./cancel.js";
 import path from "node:path";
 import os from "node:os";
@@ -8,6 +9,7 @@ import desktopModule from "./vendor/desktop.cjs";
 import {
   root,
   environment,
+  hostEnvironment,
   executable,
   installed,
   install,
@@ -44,7 +46,7 @@ export async function apply(ctx) {
     home: os.homedir(),
     binary: () => executable("afm"),
     environment,
-    hostEnv: environment,
+    hostEnv: hostEnvironment,
   });
   const supervisor = await createSupervisor(ctx, desktop);
   ctx.effect(() => () => {
@@ -120,7 +122,11 @@ export async function apply(ctx) {
       );
     },
     async list() {
-      const rows = orderRuns(await desktop.runs.list());
+      const ordered = orderRuns(await desktop.runs.list()).map((row) => ({
+        ...row,
+        session: supervisor.records[row.runId]?.session || null,
+      }));
+      const rows = await discoverLiveApps(ordered);
       return Promise.all(
         rows.map(async (row) => {
           if (!row.apiLive || row.status !== "running") return row;
