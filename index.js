@@ -209,8 +209,9 @@ export async function apply(ctx) {
     ctx.webServer.register({
       kind: "exact",
       path: "/afm-plugin/api",
-      handler: async (req, res) => {
-        const auth = ctx.connection.admit(req);
+      handler: async (req, res, peer) => {
+        // DSH 0.3 admits the request itself; there admit() needs a service this plugin does not inject.
+        const auth = peer ? { peer } : ctx.connection.admit(req);
         if (
           auth.peer?.principal?.kind !== "owner" ||
           req.method !== "POST" ||
