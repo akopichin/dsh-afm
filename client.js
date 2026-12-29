@@ -689,10 +689,287 @@ window.__ModuleLoader__.load({
         ),
       );
     }
+    // Active runs: the strip across the top of the window and the dashboard window it opens.
+    const barCss =
+      // The frame gives up the height only while the strip is on screen.
+      "div:has(>[data-shell-overlay] .dsh-afm-bar){padding-top:calc(var(--dsh-windows-titlebar-height,0px) + 48px)!important}div:has(>[data-shell-overlay] .dsh-afm-bar)>[data-shell-leading]{top:calc(var(--dsh-windows-titlebar-height,0px) + 59px)}" +
+      ".dsh-afm-bar{position:absolute;top:var(--dsh-windows-titlebar-height,0px);left:0;right:0;height:48px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 88px;border-bottom:1px solid #8882;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-primary,CanvasText);-webkit-app-region:drag}" +
+      ".dsh-afm-chip{position:relative;-webkit-app-region:no-drag}.dsh-afm-chip>button{position:relative;display:block;width:34px;height:34px;padding:0;border:0;border-radius:10px;background:linear-gradient(145deg,var(--from),var(--to));color:#fff;font:650 13px/34px system-ui;letter-spacing:.3px;text-align:center;box-shadow:0 1px 3px #0003,inset 0 1px 0 #ffffff40;cursor:pointer;transition:transform .12s,box-shadow .12s}.dsh-afm-chip>button:hover{transform:translateY(-1px) scale(1.05);box-shadow:0 4px 10px #0004,inset 0 1px 0 #ffffff40}.dsh-afm-chip>button[aria-pressed=true],.dsh-afm-chip>button:focus-visible{outline:2px solid var(--from);outline-offset:2px}" +
+      ".dsh-afm-chip i{position:absolute;left:7px;right:7px;bottom:4px;height:2px;border-radius:2px;background:#ffffff4d;overflow:hidden}.dsh-afm-chip i::after{content:'';display:block;width:var(--done);height:100%;background:#fff}" +
+      ".dsh-afm-chip>button.wait::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border:2px solid var(--dsw-alias-bg-base,Canvas);border-radius:50%;background:#ff8a1f;animation:dsh-afm-wait 1.6s ease-in-out infinite}@keyframes dsh-afm-wait{50%{transform:scale(1.25)}}@media (prefers-reduced-motion:reduce){.dsh-afm-chip>button,.dsh-afm-chip>button.wait::after{transition:none;animation:none}}" +
+      ".dsh-afm-tip{display:none;position:absolute;top:42px;left:50%;transform:translateX(-50%);width:max-content;max-width:420px;padding:9px 12px;border:1px solid #8883;border-radius:10px;background:var(--dsw-alias-bg-base,Canvas);box-shadow:0 8px 24px #0003;font:12px/1.5 system-ui;overflow-wrap:anywhere;pointer-events:none}.dsh-afm-tip b,.dsh-afm-tip span{display:block}.dsh-afm-tip span{opacity:.7}.dsh-afm-chip:hover .dsh-afm-tip,.dsh-afm-chip>button:focus-visible+.dsh-afm-tip{display:block}";
+    const windowCss =
+      ".dsh-afm-window{position:fixed;inset:0;margin:auto;width:min(1280px,92vw);height:88vh;max-width:none;max-height:none;padding:0;border:1px solid #8885;border-radius:12px;overflow:hidden;background:var(--dsw-alias-bg-base,Canvas);color:var(--dsw-alias-label-primary,CanvasText);box-shadow:0 20px 60px #0006;-webkit-app-region:no-drag}.dsh-afm-window[open]{display:flex;flex-direction:column}.dsh-afm-window::backdrop{background:#0006}.dsh-afm-window.full{width:100vw;height:100vh;border:0;border-radius:0}" +
+      ".dsh-afm-window header{display:flex;align-items:center;gap:8px;height:40px;flex:none;box-sizing:border-box;padding:0 8px 0 14px;border-bottom:1px solid #8883;font:13px/1 system-ui}[data-platform=darwin]:not([data-fullscreen]) .dsh-afm-window.full header{padding-left:88px}.dsh-afm-window header b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dsh-afm-window header button{height:28px;padding:0 10px;border:1px solid #8886;border-radius:7px;background:none;color:inherit;font:inherit;cursor:pointer}.dsh-afm-window main{position:relative;flex:1;min-height:0;display:flex}.dsh-afm-window webview{flex:1;border:0}.dsh-afm-window p{position:absolute;inset:0;margin:auto;height:20px;text-align:center;font:13px/1.5 system-ui;opacity:.7}";
+    const runTitle = (run) =>
+      run.name || String(run.runId).replace(/-\d{8}-\d{6}-[0-9a-f]+$/, "");
+    // Initials of the project: search-orion becomes SO. Runs of one project differ in colour.
+    const runInitials = (run) => {
+      const root = String(run.projectRoot || "").replace(/\/\.worktrees\/.*$/, "");
+      const words = (root.split("/").filter(Boolean).at(-1) || runTitle(run)).match(/[\p{L}\p{N}]+/gu) || ["?"];
+      return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+    };
+    const colours = [
+      ["#5b8cff", "#3a5fe0"], ["#a06bf5", "#7440d6"], ["#16a894", "#0b7a70"], ["#ee5d92", "#c93370"],
+      ["#2f9fd8", "#1a70ad"], ["#e0703a", "#b84c1c"], ["#4ba35a", "#2c7a3d"], ["#7a86a3", "#535e7c"],
+    ];
+
+    function createRuns() {
+      let state = { runs: [], openKey: null, keys: false };
+      const listeners = new Set();
+      const colourOf = new Map();
+      function paint(rows) {
+        for (const key of colourOf.keys()) if (!rows.some((row) => row.key === key)) colourOf.delete(key);
+        const free = colours.filter((colour) => ![...colourOf.values()].includes(colour));
+        for (const { key } of rows) if (!colourOf.has(key)) colourOf.set(key, free.shift() || colours[colourOf.size % colours.length]);
+      }
+      return {
+        get: () => state,
+        colour: (key) => colourOf.get(key),
+        subscribe(listener) {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+        set(patch) {
+          state = { ...state, ...patch };
+          listeners.forEach((listener) => listener());
+        },
+        // Runs keep their place, so a number under ⌘ does not move to another run.
+        update(rows) {
+          const active = rows.filter((row) => !row.finished && row.apiLive && row.can?.open);
+          const place = (row) => {
+            const i = state.runs.findIndex((old) => old.key === row.key);
+            return i < 0 ? Infinity : i;
+          };
+          const next = active
+            .map((row, i) => ({ row, i, at: place(row) }))
+            .sort((a, b) => (a.at === b.at ? a.i - b.i : a.at - b.at))
+            .map(({ row }) => row);
+          paint(next);
+          if (JSON.stringify(next) !== JSON.stringify(state.runs)) this.set({ runs: next });
+        },
+      };
+    }
+
+    // DSH does not document this bridge, so a changed one counts as a missing one.
+    function desktopBrowser() {
+      const desktop = window.dshDesktop;
+      const browser = desktop?.protocolVersion === 1 ? desktop.browser : null;
+      return ["acquire", "release", "onOpenRequested"].every((name) => typeof browser?.[name] === "function")
+        ? browser
+        : null;
+    }
+
+    function createRunWindow({ runs, openTab }) {
+      let current = null;
+      function close() {
+        const view = current;
+        if (!view) return;
+        current = null;
+        view.cleanup.forEach((fn) => fn());
+        view.dialog.remove();
+        runs.set({ openKey: null });
+      }
+      function toggleFull() {
+        if (!current) return;
+        const full = current.dialog.classList.toggle("full");
+        current.size.textContent = full ? "Restore" : "Full screen";
+      }
+      async function embed(view, browser, url) {
+        const { lease, partition } = await browser.acquire("dsh-afm");
+        const release = () => Promise.resolve(browser.release(lease)).catch(() => {});
+        if (current !== view) return release();
+        const page = document.createElement("webview");
+        view.cleanup.push(() => page.remove(), release);
+        page.setAttribute("name", lease);
+        page.setAttribute("partition", partition);
+        page.setAttribute("allowpopups", "");
+        page.setAttribute("src", "about:blank#" + lease);
+        // DSH passes shortcuts out of a page only when it carries this mark.
+        page.dataset.sidebarBrowserFrame = "webview";
+        view.cleanup.push(
+          browser.onOpenRequested(lease, (link) => {
+            close();
+            openTab(link);
+          }),
+        );
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(Error("The browser did not start.")), 5000);
+          view.cleanup.push(() => clearTimeout(timer));
+          page.addEventListener("dom-ready", () => { clearTimeout(timer); resolve(); }, { once: true });
+          view.body.append(page);
+        });
+        if (current !== view) return;
+        view.note.remove();
+        await page.loadURL(url);
+      }
+      async function open(run) {
+        if (current?.key === run.key) return close();
+        const full = current?.dialog.classList.contains("full");
+        close();
+        const browser = desktopBrowser();
+        const make = (tag, props, ...children) => {
+          const node = Object.assign(document.createElement(tag), props);
+          node.append(...children);
+          return node;
+        };
+        const title = runTitle(run);
+        const size = make("button", { type: "button", onclick: toggleFull, title: "⌘⇧F" }, full ? "Restore" : "Full screen");
+        const note = make("p", { role: "status" }, "Opening the dashboard…");
+        const body = make("main", {}, note);
+        const dialog = make(
+          "dialog",
+          { className: "dsh-afm-window" + (full ? " full" : ""), oncancel: close, onclose: close },
+          make("style", {}, windowCss),
+          make("header", {}, make("b", {}, title + " · " + (run.projectRoot || "")), size,
+            make("button", { type: "button", onclick: close, title: "Esc" }, "Close")),
+          body,
+        );
+        dialog.setAttribute("aria-label", "AFM run " + title);
+        const view = { key: run.key, dialog, size, body, note, cleanup: [] };
+        current = view;
+        runs.set({ openKey: run.key });
+        let url;
+        try {
+          if (browser) {
+            document.body.append(dialog);
+            dialog.showModal();
+          }
+          url = await api("open", { id: run.runId, instance: run.instanceId });
+          if (current !== view) return;
+          if (!browser) throw Error("No embedded browser.");
+          await embed(view, browser, url);
+        } catch (error) {
+          if (current !== view || error?.code === "ERR_ABORTED") return;
+          close();
+          if (url) openTab(url);
+          else console.error("AFM: could not open the run", error);
+        }
+      }
+      return { open, close, toggleFull, isOpen: () => Boolean(current) };
+    }
+
+    function runBar(runs, runWindow) {
+      return function RunBar() {
+        const { runs: rows, openKey, keys } = React.useSyncExternalStore(runs.subscribe, runs.get);
+        if (!rows.length) return null;
+        return h(
+          "div",
+          { className: "dsh-afm-bar", role: "toolbar", "aria-label": "Active AFM runs" },
+          h("style", null, barCss),
+          rows.map((run, i) => {
+            const question = run.progress?.question || (run.attention && "Needs a reply");
+            const number = keys && i < 9;
+            const [from, to] = runs.colour(run.key);
+            const { done, total } = run.progress || {};
+            return h(
+              "div",
+              { key: run.key, className: "dsh-afm-chip" },
+              h(
+                "button",
+                {
+                  type: "button",
+                  className: question ? "wait" : "",
+                  style: { "--from": from, "--to": to },
+                  "aria-pressed": openKey === run.key,
+                  "aria-label": runTitle(run) + (question ? ", needs a reply" : ""),
+                  onClick: () => runWindow.open(run),
+                },
+                number ? i + 1 : runInitials(run),
+                total > 0 && h("i", { style: { "--done": (100 * done) / total + "%" } }),
+              ),
+              h(
+                "div",
+                { className: "dsh-afm-tip", role: "tooltip" },
+                h("b", null, runTitle(run)),
+                h("span", null, run.projectRoot),
+                run.progress &&
+                  h("span", null, [run.progress.done + "/" + run.progress.total, ...run.progress.stages].join(" · ")),
+                question && h("span", null, question),
+              ),
+            );
+          }),
+        );
+      };
+    }
+
+    // ⌘ is part of every other shortcut, so the numbers wait for a deliberate hold.
+    function showNumbersOnHold(runs) {
+      let timer;
+      const hide = () => {
+        clearTimeout(timer);
+        if (runs.get().keys) runs.set({ keys: false });
+      };
+      const down = (event) => {
+        if (event.repeat) return;
+        hide();
+        if (event.key === "Meta") timer = setTimeout(() => runs.set({ keys: true }), 300);
+      };
+      const listeners = [["keydown", down], ["keyup", hide], ["blur", hide]];
+      for (const [name, fn] of listeners) window.addEventListener(name, fn, true);
+      return () => {
+        clearTimeout(timer);
+        for (const [name, fn] of listeners) window.removeEventListener(name, fn, true);
+      };
+    }
+
+    function registerShortcuts(shortcuts, runs, runWindow) {
+      const register = (id, label, code, modifiers, target) => {
+        try {
+          return shortcuts.register({
+            id: "dsh-afm." + id,
+            label: () => label,
+            aliases: ["afm"],
+            defaults: { "desktop:macos": { code, modifiers } },
+            regions: ["page", "editable", "terminal"],
+            modals: [],
+            resolve: () => {
+              const run = target();
+              return run ? { status: "handled", run } : { status: "pass" };
+            },
+          });
+        } catch (error) {
+          console.warn("AFM: shortcut is unavailable", error); // Another command may own these keys.
+          return () => {};
+        }
+      };
+      const disposers = Array.from({ length: 9 }, (_, i) =>
+        register("run" + (i + 1), "AFM run " + (i + 1), "Digit" + (i + 1), ["primary"], () => {
+          const run = runs.get().runs[i];
+          return run && (() => runWindow.open(run));
+        }),
+      );
+      disposers.push(
+        register("fullscreen", "AFM run: full screen", "KeyF", ["primary", "shift"], () =>
+          runWindow.isOpen() ? runWindow.toggleFull : null,
+        ),
+      );
+      return () => disposers.forEach((dispose) => dispose());
+    }
+
     return {
       inject: ["slots", "sidebarRightTabs", "sidebarRight"],
       apply(ctx) {
         const id = "dsh-afm-plugin/panel";
+        const runs = createRuns();
+        const runWindow = createRunWindow({
+          runs,
+          openTab: (url) => {
+            try {
+              ctx.sidebarRight.openTab("browser", { params: { url } });
+            } catch {
+              window.open(url, "_blank", "noopener"); // The Web profile has no Browser tab.
+            }
+          },
+        });
+        ctx.effect(() => runWindow.close);
+        ctx.slots.inject("shell.overlay", () =>
+          ctx.slots.register({ name: "shell.overlay", id: "dsh-afm-plugin/runs" }, runBar(runs, runWindow)),
+        );
+        ctx.inject(["shortcuts"], (child) => {
+          child.effect(() => showNumbersOnHold(runs));
+          child.effect(() => registerShortcuts(child.shortcuts, runs, runWindow));
+        });
         ctx.effect(() => {
           let active = true;
           let timer;
@@ -701,6 +978,7 @@ window.__ModuleLoader__.load({
             try {
               const rows = await api("list");
               if (!active) return;
+              runs.update(rows);
               const ready = rows.filter((row) => row.liveApp && row.state === "running");
               const sessionId = ctx.sidebarRight.mounted.getSnapshot();
               const seenKey = (row) => "dsh-afm:live-app:" + row.key + ":" + row.liveApp;

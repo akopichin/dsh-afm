@@ -29,6 +29,7 @@ test("opens a newly reachable app once without opening old tabs on startup", asy
     },
     sidebarRightTabs: { register: () => () => {} },
     slots: { inject() {} },
+    inject() {},
   };
   plugin.apply(ctx);
   await tick();

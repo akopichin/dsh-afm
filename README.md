@@ -4,12 +4,12 @@ Run an AFM pipeline from a DeepSeek Harness conversation, follow its stages in t
 
 ## Install from GitHub
 
-Version **0.2.5** supports **DeepSeek Harness Desktop 0.2.2-rc.5 through 1.0.0**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.2.5`, and click **Install**.
+Version **0.3.0** supports **DeepSeek Harness Desktop 0.2.2-rc.5 through 1.0.0**. To install or update from Desktop, open **Plugins → Add plugin**, enter `github:akopichin/dsh-afm#v0.3.0`, and click **Install**.
 
 For a terminal installation, open Desktop once to initialize its profile, then quit it completely (⌘Q on macOS) and run:
 
 ```sh
-dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.2.5'
+dsh plugin --profile desktop add 'git+https://github.com/akopichin/dsh-afm.git#v0.3.0'
 ```
 
 Reopen Desktop and click **AFM** in the conversation header. You can also open it from the right sidebar’s tab picker. The plugin ships prebuilt.
@@ -32,6 +32,23 @@ dsh plugin --profile desktop remove dsh-afm-plugin
 In **AFM → Runs**, paste the running AFM process’s local HTTP address into **Local run URL** and click **Connect run**. Both `http://127.0.0.1:63439` and `localhost:63439` work. Use the port printed by your run. For a dashboard run, click its name to open the Dashboard.
 
 Active runs appear first and finished runs appear last. Click **×** on a finished run to hide it in this DSH profile. The choice persists after reopening the panel and preserves the run’s files and AFM history.
+
+### Active runs strip
+
+While a run is active, a strip across the top of the window shows it as a coloured square with the initials of its project (`search-orion` is **SO**) and a progress line. Runs of one project differ in colour. Hover to see the run name, project folder and current stage. An orange dot means that the run needs a reply. Runs started from a terminal appear as well once the AFM host has found them.
+
+Click a square to open the run's dashboard in a window over DSH.
+
+| Keys (macOS Desktop) | Action |
+| --- | --- |
+| Hold ⌘ | Show the run numbers on the squares |
+| ⌘1 … ⌘9 | Open the run; press again to close it |
+| ⌘⇧F | Full screen and back |
+| Esc | Close the window. Once you click inside the dashboard, Esc belongs to the dashboard: use ⌘ and the run number, or **Close** |
+
+You can change these keys in the DSH shortcut settings.
+
+The window uses the embedded browser of DSH Desktop, which DSH does not document for plugins. If a DSH version changes it, the dashboard opens in a Browser tab instead. In the Web profile it opens in a new tab of your browser.
 
 ### What you can run from afm-pipelines
 
